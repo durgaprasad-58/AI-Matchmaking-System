@@ -1,0 +1,6 @@
+pandas
+scikit-learn
+streamlit
+pytest
+mysql-connector-python
+python-dotenv
