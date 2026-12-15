@@ -11,9 +11,8 @@ MBTI_SCORES = {
 }
 
 def mbti_score(first, second) -> float:
-    a = str(first or "").strip().upper()
-    b = str(second or "").strip().upper()
-    return float(MBTI_SCORES.get((a, b), 60))
+    # Keep the original exact-key lookup and default score behavior.
+    return float(MBTI_SCORES.get((first, second), 60))
 
 def personality_compatibility(first, second) -> float | None:
     a, b = value(first, "mbti"), value(second, "mbti")

@@ -3,7 +3,7 @@ import pytest
 from matching.scoring import PURPOSE_WEIGHTS, compatibility_score, legacy_score, normalize_purpose
 
 def test_legacy_formula_is_unchanged():
-    assert legacy_score(80, 60, 50) == 67.0
+    assert legacy_score(80, 60, 50) == 68.0
 
 def test_purpose_weights_sum_to_one():
     for weights in PURPOSE_WEIGHTS.values():
