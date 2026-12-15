@@ -311,3 +311,62 @@ GitHub: [durgaprasad-58](https://github.com/durgaprasad-58)
 ## Disclaimer
 
 This project is developed for educational and demonstration purposes. It uses synthetic data and should not be used to make real-world relationship, psychological, or personal compatibility decisions.
+
+
+## MySQL persistence and CSV migration
+
+The optional MySQL backend targets MySQL 8.0.16 or later. The normalized schema is in database/schema.sql. It contains users and profiles, lookup and join tables for skills/interests/goals/purposes, preferences, availability, match history, connections, and feedback. Foreign keys, unique constraints, checks, and indexes protect relationships and frequent lookups. Sessions are set to UTC.
+
+Legacy migration maps user.csv user IDs to users.legacy_user_id, imports the associated profile and interests, and maps feedback action 1/0 to accepted/rejected. It ignores the exported unnamed index column. The legacy CSV files have no account emails or passwords, so no login credentials are generated. Source feedback dates are stored in feedback.created_at. Deterministic source keys, including occurrence numbers for identical rows, make repeat migration safe without collapsing duplicate source records.
+
+### Windows setup
+
+1. Install MySQL Server 8.0.16+ and MySQL Workbench. In a MySQL shell, create the database and a local application account:
+
+~~~sql
+CREATE DATABASE ai_matchmaking
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'matchmaking_app'@'localhost' IDENTIFIED BY 'choose-a-local-password';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES
+  ON ai_matchmaking.* TO 'matchmaking_app'@'localhost';
+FLUSH PRIVILEGES;
+~~~
+
+2. In PowerShell, navigate to the project and install the packages:
+
+~~~powershell
+cd C:\path\to\AI-Matchmaking-System
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+Copy-Item .env.example .env
+~~~
+
+3. Edit .env with your connection settings. It is ignored by Git. Keep real credentials out of commits.
+
+4. Create the schema and import both CSV files:
+
+~~~powershell
+python -m database.migrate_csv
+~~~
+
+You can pass alternate paths with --users and --feedback. Running the migration again is safe. It reports the number of rows read from each CSV.
+
+5. To point the Streamlit recommender at MySQL after migration, set DATABASE_BACKEND=mysql in .env. The existing CSV application remains the default when this variable is csv or unset.
+
+6. Point TEST_DB_* variables at a separate disposable test database and run:
+
+~~~powershell
+pytest -q
+~~~
+
+The integration suite exercises user and feedback create/read/update/delete operations and checks migration row counts remain unchanged after a second import. GitHub Actions runs this suite against an isolated MySQL 8.4 service.
+
+Database files:
+- database/schema.sql: normalized MySQL schema.
+- database/connection.py: environment-configured connection and transaction helper.
+- database/repository.py: parameterized user/profile and feedback CRUD.
+- database/profile_loader.py: discovery profile query used by the optional MySQL app backend.
+- database/migrate_csv.py: repeat-safe import of legacy CSV records.
+- config/database.py: DB_* and TEST_DB_* settings.
